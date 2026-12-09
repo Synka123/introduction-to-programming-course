@@ -5,6 +5,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import pandas as pd
+from station_offset import read_positions, estimate_offset
 
 #A0. Import the two functions from station_offset.py that you will use.
 
@@ -38,8 +39,18 @@ def summarize_stations(position_files, before_date, after_date):
     rows = []
 
     # A. Loop over position_files. Read each file and estimate its offset.
-    # Use the file stem as station_id and append one dictionary per file.
-
+    for each_path in position_files:
+        positions = read_positions(each_path)
+        offset = estimate_offset(positions, before_date, after_date) 
+        # Use the file stem as station_id and append one dictionary per file.
+        row = {"station_id": each_path.stem}
+        print(row)
+        if offset is None:
+            row["status"] = "comparsion unavaible"
+        else:
+            row["status"] = "ok"
+            row.update(offset)
+        print(row)
     return pd.DataFrame(rows, columns=OFFSET_COLUMNS)
 
 
@@ -118,7 +129,12 @@ def main():
 
     # B1. Read data/stations.csv into locations with pandas.
     locations = None
+    # B1. Read data/stations.csv into locations with pandas.
+    locations = pd.read_csv(DATA_DIR / "stations.csv")
+# B2. Merge offsets and locations using the station_id column.
+    map_rows = offsets.merge(locations, on="station_id", how="left", validate="one_to_one")
     # B2. Merge offsets and locations using the station_id column.
+    locations = pd.read_csv(DATA_DIR / "stations.csv")
     map_rows = None
     if map_rows is None:
         print("Complete B to attach station locations.")
